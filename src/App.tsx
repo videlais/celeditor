@@ -216,6 +216,7 @@ function App() {
   }
 
   async function onFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const input = event.currentTarget
     const file = event.target.files?.[0]
     if (!file) {
       return
@@ -228,7 +229,7 @@ function App() {
     } catch {
       window.alert('Unable to parse this file. Please try a valid XLSX, CSV, or ODS file.')
     } finally {
-      event.currentTarget.value = ''
+      input.value = ''
     }
   }
 

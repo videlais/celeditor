@@ -4,9 +4,9 @@ import { GridEditor } from './GridEditor'
 
 describe('GridEditor', () => {
   const mockCells: Record<string, CellData> = {
-    '0-0': { raw: '100' },
-    '0-1': { raw: '=A1*2' },
-    '1-0': { raw: 'Hello' },
+    '0:0': { raw: '100' },
+    '0:1': { raw: '=A1*2' },
+    '1:0': { raw: 'Hello' },
   }
 
   const mockActiveValues = [
@@ -275,5 +275,72 @@ describe('GridEditor', () => {
     }
 
     expect(onStartEditCell).toHaveBeenCalled()
+  })
+
+  it('calls onSelectCell when clicked', () => {
+    const onSelectCell = jest.fn()
+
+    const { container } = render(
+      <GridEditor
+        rows={2}
+        cols={3}
+        selection={{ row: 0, col: 0 }}
+        cells={mockCells}
+        activeValues={mockActiveValues}
+        conditionalRules={[]}
+        editingCell={null}
+        formulaDraft=""
+        onSelectCell={onSelectCell}
+        onStartEditCell={jest.fn()}
+        onFormulaDraftChange={jest.fn()}
+        onCommitFormula={jest.fn()}
+        onCancelCellEdit={jest.fn()}
+      />
+    )
+
+    const firstDataCell = container.querySelector('tbody tr:first-child td')
+    if (firstDataCell) {
+      fireEvent.click(firstDataCell)
+    }
+
+    expect(onSelectCell).toHaveBeenCalledWith(0, 0)
+  })
+
+  it('renders input and handles edit callbacks', () => {
+    const onFormulaDraftChange = jest.fn()
+    const onCommitFormula = jest.fn()
+    const onCancelCellEdit = jest.fn()
+
+    const { container } = render(
+      <GridEditor
+        rows={2}
+        cols={3}
+        selection={{ row: 0, col: 0 }}
+        cells={mockCells}
+        activeValues={mockActiveValues}
+        conditionalRules={[]}
+        editingCell="0:0"
+        formulaDraft="100"
+        onSelectCell={jest.fn()}
+        onStartEditCell={jest.fn()}
+        onFormulaDraftChange={onFormulaDraftChange}
+        onCommitFormula={onCommitFormula}
+        onCancelCellEdit={onCancelCellEdit}
+      />
+    )
+
+    const input = container.querySelector('tbody tr:first-child td input')
+    expect(input).toBeInTheDocument()
+
+    if (input) {
+      fireEvent.change(input, { target: { value: '101' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      fireEvent.keyDown(input, { key: 'Escape' })
+      fireEvent.blur(input)
+    }
+
+    expect(onFormulaDraftChange).toHaveBeenCalledWith('101')
+    expect(onCommitFormula).toHaveBeenCalled()
+    expect(onCancelCellEdit).toHaveBeenCalledWith('100')
   })
 })

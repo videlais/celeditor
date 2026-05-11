@@ -29,13 +29,16 @@ export const Default: Story = {}
 export const Interaction: Story = {
   args: {
     selectedLabel: 'D4',
-    formulaDraft: '=A1+A2',
+    formulaDraft: '',
+    onFormulaDraftChange: fn(),
+    onCommit: fn(),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     const input = canvas.getByLabelText('Formula Bar')
     await userEvent.clear(input)
     await userEvent.type(input, '=SUM(A1:A4){enter}')
-    await expect(input).toHaveValue('=SUM(A1:A4)')
+    await expect(args.onFormulaDraftChange).toHaveBeenCalled()
+    await expect(args.onCommit).toHaveBeenCalled()
   },
 }

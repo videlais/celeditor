@@ -12,10 +12,11 @@
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
     "test:watch": "jest --watch",
-    "test:storybook": "vitest --project=storybook",
+    "test:storybook": "vitest --project=storybook run",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "all": "npm run lint && npm run test:coverage && npm run test:storybook"
   },
   "dependencies": {
     "hyperformula": "^3.2.0",

@@ -34,11 +34,11 @@ export function GridEditor({
 }: GridEditorProps) {
   return (
     <section className="grid-panel">
-      <div className="grid-scroll">
+      <div className="grid-scroll" tabIndex={0}>
         <table className="sheet-grid">
           <thead>
             <tr>
-              <th className="corner" />
+              <th className="corner">#</th>
               {Array.from({ length: cols }, (_, col) => (
                 <th key={`head-${col}`}>{labelForCell(0, col).replace('1', '')}</th>
               ))}
