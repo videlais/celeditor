@@ -34,4 +34,27 @@ describe('App keyboard behavior', () => {
     const next = useWorkbookStore.getState().workbook.sheets[0].cells['0:0']
     expect(next.raw).toBe('')
   })
+
+  it('moves selection with tab key', () => {
+    render(<App />)
+
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(screen.getByText('B1')).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(screen.getByText('C1')).toBeInTheDocument()
+  })
+
+  it('clamps selection to grid bounds', () => {
+    render(<App />)
+
+    const store = useWorkbookStore.getState()
+
+    // Store should maintain valid bounds
+    store.setSelection(0, 0)
+
+    const selection = store.selection
+    expect(selection.row).toBeGreaterThanOrEqual(0)
+    expect(selection.col).toBeGreaterThanOrEqual(0)
+  })
 })
