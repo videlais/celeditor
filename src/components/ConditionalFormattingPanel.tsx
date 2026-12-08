@@ -14,6 +14,7 @@ type RuleDraft = {
 }
 
 type ConditionalFormattingPanelProps = {
+  hidden?: boolean
   operatorChoices: OperatorChoice[]
   draft: RuleDraft
   rules: ConditionalRule[]
@@ -23,6 +24,7 @@ type ConditionalFormattingPanelProps = {
 }
 
 export function ConditionalFormattingPanel({
+  hidden = false,
   operatorChoices,
   draft,
   rules,
@@ -31,7 +33,7 @@ export function ConditionalFormattingPanel({
   onRemoveRule,
 }: ConditionalFormattingPanelProps) {
   return (
-    <aside className="rules-panel">
+    <aside id="conditional-formatting" className="rules-panel" hidden={hidden}>
       <h2>Conditional Formatting</h2>
       <form onSubmit={onAddRule}>
         <label>

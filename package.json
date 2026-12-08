@@ -19,10 +19,16 @@
     "all": "npm run lint && npm run test:coverage && npm run test:storybook"
   },
   "dependencies": {
-    "hyperformula": "^4.0.0",
+    "@univerjs/core": "1.6.3",
+    "@univerjs/docs": "1.6.3",
+    "@univerjs/engine-formula": "1.6.3",
+    "@univerjs/engine-render": "1.6.3",
+    "@univerjs/sheets": "1.6.3",
+    "@univerjs/sheets-formula": "1.6.3",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
-    "xlsx": "^0.18.5",
+    "rxjs": "^7.8.2",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zustand": "^5.0.13"
   },
   "devDependencies": {
@@ -51,7 +57,7 @@
     "identity-obj-proxy": "^3.0.0",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
-    "jslint": "^0.12.1",
+    "jslint": "^0.2.11",
     "playwright": "^1.59.1",
     "storybook": "^11.0.2",
     "ts-jest": "^29.4.9",

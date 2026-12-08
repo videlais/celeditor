@@ -45,6 +45,10 @@ const meta = {
     onFormulaDraftChange: fn(),
     onCommitFormula: fn(),
     onCancelCellEdit: fn(),
+    onAddRow: fn(),
+    onAddColumn: fn(),
+    onRemoveRow: fn(),
+    onRemoveColumn: fn(),
   },
 } satisfies Meta<typeof GridEditor>
 

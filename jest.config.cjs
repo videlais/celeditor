@@ -9,7 +9,9 @@ module.exports = {
     },
     transform: {
         '^.+\\.(ts|tsx)$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
+        '^.+\\.js$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
     },
+    transformIgnorePatterns: ['/node_modules/(?!lodash-es/|kdbush/|franc-min/|trigram-utils/|n-gram/|collapse-white-space/)'],
     collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.stories.tsx', '!src/main.tsx', '!src/setupTests.ts'],
     coverageThreshold: {
         global: {

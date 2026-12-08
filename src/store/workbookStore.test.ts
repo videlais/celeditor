@@ -1,4 +1,5 @@
 import { useWorkbookStore } from './workbookStore'
+import { getSheetBounds } from '../lib/spreadsheet'
 
 describe('workbookStore', () => {
   beforeEach(() => {
@@ -95,5 +96,72 @@ describe('workbookStore', () => {
     state = useWorkbookStore.getState()
     expect(state.workbook.title).toBe('Untitled Workbook')
     expect(state.selection).toEqual({ row: 0, col: 0 })
+  })
+
+  it('stores added dimensions per sheet and keeps at least one row and column', () => {
+    const store = useWorkbookStore.getState()
+    store.addRow()
+    store.addColumn()
+    const first = useWorkbookStore.getState().workbook.sheets[0]
+    expect(getSheetBounds(first)).toEqual({ rows: 41, cols: 19 })
+
+    useWorkbookStore.getState().setSelection(40, 18)
+    useWorkbookStore.getState().addSheet()
+    expect(useWorkbookStore.getState().selection).toEqual({ row: 0, col: 0 })
+    expect(getSheetBounds(useWorkbookStore.getState().workbook.sheets[1])).toEqual({ rows: 40, cols: 18 })
+    useWorkbookStore.getState().setActiveSheet(first.id)
+    expect(getSheetBounds(useWorkbookStore.getState().workbook.sheets[0])).toEqual({ rows: 41, cols: 19 })
+
+    const workbook = useWorkbookStore.getState().workbook
+    useWorkbookStore.getState().replaceWorkbook({
+      ...workbook,
+      sheets: [{ ...first, rowCount: 1, columnCount: 1 }],
+    })
+    expect(() => useWorkbookStore.getState().removeRow(0)).toThrow('Cannot remove')
+    expect(() => useWorkbookStore.getState().removeColumn(0)).toThrow('Cannot remove')
+  })
+
+  it('resets selection when deleting the active sheet', () => {
+    const store = useWorkbookStore.getState()
+    store.addSheet()
+    const secondId = useWorkbookStore.getState().workbook.activeSheetId
+    store.addRow()
+    store.setSelection(40, 0)
+    store.deleteSheet(secondId)
+    expect(useWorkbookStore.getState().selection).toEqual({ row: 0, col: 0 })
+  })
+
+  it('shifts cells, formatting ranges and cross-sheet formulas when removing a row', () => {
+    let store = useWorkbookStore.getState()
+    const firstId = store.workbook.activeSheetId
+    store.setCellRaw(0, 0, '10')
+    store.setCellRaw(1, 0, '20')
+    store.setCellRaw(1, 1, '=SUM(A1:A2)')
+    store.setSelection(1, 0)
+    store.setSelectedCellStyle({ fillColor: '#112233' })
+    store.addConditionalRule({ label: 'test', range: 'A1:A3', operator: 'gt', value: '0', fillColor: '#ffffff' })
+    store.addSheet()
+    store = useWorkbookStore.getState()
+    store.setCellRaw(0, 0, '=Sheet1!A2')
+    store.setActiveSheet(firstId)
+    store.setSelection(0, 0)
+    store.removeRow(0)
+
+    const result = useWorkbookStore.getState().workbook.sheets
+    expect(result[0].cells['0:0']).toEqual({ raw: '20', style: { fillColor: '#112233' } })
+    expect(result[0].cells['0:1'].raw).toBe('=SUM(A1)')
+    expect(result[0].conditionalRules[0].range).toBe('A1:A2')
+    expect(result[1].cells['0:0'].raw).toBe('=Sheet1!A1')
+    expect(getSheetBounds(result[0]).rows).toBe(39)
+  })
+
+  it('removes a selected column and updates references to deleted cells', () => {
+    const store = useWorkbookStore.getState()
+    store.setCellRaw(0, 0, '10')
+    store.setCellRaw(0, 1, '=A1')
+    store.removeColumn(0)
+    const sheet = useWorkbookStore.getState().workbook.sheets[0]
+    expect(sheet.cells['0:0'].raw).toBe('=#REF!')
+    expect(getSheetBounds(sheet).cols).toBe(17)
   })
 })

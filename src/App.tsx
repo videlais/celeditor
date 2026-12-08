@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import {
-  calculateWorkbook,
-  DEFAULT_COLS,
-  DEFAULT_ROWS,
+  getSheetBounds,
   labelForCell,
   toCellKey,
 } from './lib/spreadsheet'
+import { calculateWorkbook } from './lib/formula'
 import { exportWorkbook, importWorkbook } from './lib/io'
 import { useWorkbookStore } from './store/workbookStore'
-import type { ConditionalOperator, ExportFormat } from './types'
+import type { ConditionalOperator, ExportFormat, WorkbookData } from './types'
 import { TopBar } from './components/TopBar'
 import { FormulaBar } from './components/FormulaBar'
 import { SheetTabs } from './components/SheetTabs'
@@ -26,26 +25,6 @@ const operatorChoices: { value: ConditionalOperator; label: string }[] = [
   { value: 'contains', label: 'Contains' },
 ]
 
-function getGridSize(sheetKeys: string[], computedRows: number): { rows: number; cols: number } {
-  let maxRow = Math.max(DEFAULT_ROWS - 1, computedRows - 1)
-  let maxCol = DEFAULT_COLS - 1
-
-  for (const key of sheetKeys) {
-    const [rowText, colText] = key.split(':')
-    const row = Number(rowText)
-    const col = Number(colText)
-    if (!Number.isNaN(row) && !Number.isNaN(col)) {
-      maxRow = Math.max(maxRow, row)
-      maxCol = Math.max(maxCol, col)
-    }
-  }
-
-  return {
-    rows: maxRow + 1,
-    cols: maxCol + 1,
-  }
-}
-
 function App() {
   const {
     workbook,
@@ -61,10 +40,15 @@ function App() {
     resetWorkbook,
     addConditionalRule,
     removeConditionalRule,
+    addRow,
+    addColumn,
   } = useWorkbookStore()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [formulaDraft, setFormulaDraft] = useState('')
   const [editingCell, setEditingCell] = useState<string | null>(null)
+  const [formattingOpen, setFormattingOpen] = useState(true)
+  const [calculation, setCalculation] = useState<{ workbook: WorkbookData; values: Map<string, string[][]> } | null>(null)
+  const [calculationError, setCalculationError] = useState('')
   const [ruleLabel, setRuleLabel] = useState('Rule')
   const [ruleRange, setRuleRange] = useState('A1:A40')
   const [ruleOperator, setRuleOperator] = useState<ConditionalOperator>('gt')
@@ -75,9 +59,10 @@ function App() {
 
   const activeSheet = workbook.sheets.find((sheet) => sheet.id === workbook.activeSheetId) ?? workbook.sheets[0]
 
-  const calculated = useMemo(() => calculateWorkbook(workbook), [workbook])
-  const activeValues = calculated.get(activeSheet.id) ?? []
-  const { rows, cols } = getGridSize(Object.keys(activeSheet.cells), activeValues.length)
+  const activeValues = calculation?.workbook === workbook ? calculation.values.get(activeSheet.id) ?? [] : []
+  const bounds = getSheetBounds(activeSheet)
+  const rows = Math.max(bounds.rows, activeValues.length)
+  const cols = bounds.cols
   const selectedKey = toCellKey(selection.row, selection.col)
   const selectedCell = activeSheet.cells[selectedKey]
 
@@ -140,9 +125,27 @@ function App() {
   }, [workbook])
 
   useEffect(() => {
+    let active = true
+    calculateWorkbook(workbook).then((values) => {
+      if (active) {
+        setCalculation({ workbook, values })
+        setCalculationError('')
+      }
+    }).catch((error: unknown) => {
+      if (active) {
+        console.error('Unable to calculate workbook:', error)
+        setCalculationError('Unable to calculate this workbook.')
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [workbook])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const target = event.target as HTMLElement | null
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) {
         return
       }
 
@@ -253,12 +256,49 @@ function App() {
     })
   }
 
+  function removeSelectedDimension(dimension: 'row' | 'column'): void {
+    const state = useWorkbookStore.getState()
+    const sheet = state.workbook.sheets.find((item) => item.id === state.workbook.activeSheetId)
+    if (!sheet) {
+      window.alert('Unable to find the active sheet.')
+      return
+    }
+    const index = dimension === 'row' ? state.selection.row : state.selection.col
+    const storedCells = Object.entries(sheet.cells).some(([key, cell]) => {
+      const [row, col] = key.split(':').map(Number)
+      return (dimension === 'row' ? row : col) === index &&
+        (cell.raw.length > 0 || Object.values(cell.style ?? {}).some(Boolean))
+    })
+    const displayedValues = calculation?.workbook === state.workbook
+      ? calculation.values.get(sheet.id) ?? []
+      : []
+    const populated = calculation?.workbook !== state.workbook || storedCells || (dimension === 'row'
+      ? displayedValues[index]?.some((value) => value !== '')
+      : displayedValues.some((row) => row[index] !== undefined && row[index] !== ''))
+    if (populated && !window.confirm(`Remove the selected ${dimension} and its contents?`)) {
+      return
+    }
+    try {
+      if (dimension === 'row') state.removeRow(index)
+      else state.removeColumn(index)
+      const updated = useWorkbookStore.getState()
+      const updatedSheet = updated.workbook.sheets.find((item) => item.id === updated.workbook.activeSheetId)
+      setEditingCell(null)
+      setFormulaDraft(updatedSheet?.cells[toCellKey(updated.selection.row, updated.selection.col)]?.raw ?? '')
+    } catch (error) {
+      console.error(`Unable to remove ${dimension}:`, error)
+      window.alert(`Unable to remove the selected ${dimension}.`)
+    }
+  }
+
   return (
     <div className="app-shell">
       <TopBar
         onNew={onNewWorkbook}
         onUploadClick={openFilePicker}
         onDownload={download}
+        formattingOpen={formattingOpen}
+        onToggleFormatting={() => setFormattingOpen((open) => !open)}
         fileInputRef={fileInputRef}
         onFileChange={onFileChange}
       />
@@ -286,10 +326,17 @@ function App() {
           setFormulaDraft('')
         }}
         onRename={renameActiveSheet}
-        onDelete={() => deleteSheet(activeSheet.id)}
+        onDelete={() => {
+          deleteSheet(activeSheet.id)
+          const updated = useWorkbookStore.getState()
+          const sheet = updated.workbook.sheets.find((item) => item.id === updated.workbook.activeSheetId)
+          setFormulaDraft(sheet?.cells[toCellKey(updated.selection.row, updated.selection.col)]?.raw ?? '')
+          setEditingCell(null)
+        }}
       />
 
-      <main className="layout">
+      {calculationError && <p role="alert">{calculationError}</p>}
+      <main className={`layout${formattingOpen ? '' : ' sidebar-closed'}`}>
         <GridEditor
           rows={rows}
           cols={cols}
@@ -304,9 +351,14 @@ function App() {
           onFormulaDraftChange={setFormulaDraft}
           onCommitFormula={commitFormulaDraft}
           onCancelCellEdit={cancelCellEdit}
+          onAddRow={addRow}
+          onAddColumn={addColumn}
+          onRemoveRow={() => removeSelectedDimension('row')}
+          onRemoveColumn={() => removeSelectedDimension('column')}
         />
 
         <ConditionalFormattingPanel
+          hidden={!formattingOpen}
           operatorChoices={operatorChoices}
           draft={{
             label: ruleLabel,

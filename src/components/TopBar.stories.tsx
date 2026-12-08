@@ -20,6 +20,8 @@ export const Default: Story = {
     onNew: fn(),
     onUploadClick: fn(),
     onDownload: fn(),
+    formattingOpen: true,
+    onToggleFormatting: fn(),
     fileInputRef: { current: null },
     onFileChange: async () => {},
   },
@@ -30,6 +32,8 @@ export const Default: Story = {
         onNew={args.onNew}
         onUploadClick={args.onUploadClick}
         onDownload={args.onDownload}
+        formattingOpen={args.formattingOpen}
+        onToggleFormatting={args.onToggleFormatting}
         fileInputRef={ref}
         onFileChange={args.onFileChange}
       />

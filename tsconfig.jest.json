@@ -5,7 +5,15 @@
     "module": "commonjs",
     "moduleResolution": "node",
     "verbatimModuleSyntax": false,
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "allowJs": true,
+    "paths": {
+      "@univerjs/core/facade": ["./node_modules/@univerjs/core/lib/types/facade/index.d.ts"],
+      "@univerjs/engine-formula/facade": ["./node_modules/@univerjs/engine-formula/lib/types/facade/index.d.ts"],
+      "@univerjs/sheets/facade": ["./node_modules/@univerjs/sheets/lib/types/facade/index.d.ts"],
+      "@univerjs/sheets-formula/facade": ["./node_modules/@univerjs/sheets-formula/lib/types/facade/index.d.ts"],
+      "@univerjs/sheets/locale/en-US": ["./node_modules/@univerjs/sheets/lib/types/locale/en-US.d.ts"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

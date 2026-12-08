@@ -1,10 +1,10 @@
 import {
   calculateEffectiveStyle,
-  calculateWorkbook,
   createEmptyWorkbook,
   parseRange,
   toCellKey,
 } from './spreadsheet'
+import { calculateWorkbook } from './formula'
 
 describe('spreadsheet helpers', () => {
   it('parses A1 style ranges', () => {
@@ -14,7 +14,7 @@ describe('spreadsheet helpers', () => {
     expect(range?.end).toEqual({ row: 3, col: 3 })
   })
 
-  it('calculates workbook formulas', () => {
+  it('calculates workbook formulas', async () => {
     const workbook = createEmptyWorkbook('Test')
     const sheet = workbook.sheets[0]
 
@@ -22,8 +22,33 @@ describe('spreadsheet helpers', () => {
     sheet.cells[toCellKey(0, 1)] = { raw: '3' }
     sheet.cells[toCellKey(0, 2)] = { raw: '=A1+B1' }
 
-    const values = calculateWorkbook(workbook).get(sheet.id)
+    const values = (await calculateWorkbook(workbook)).get(sheet.id)
     expect(values?.[0]?.[2]).toBe('5')
+  })
+
+  it('calculates functions and cross-sheet formulas', async () => {
+    const workbook = createEmptyWorkbook('Test')
+    const first = workbook.sheets[0]
+    first.cells['0:0'] = { raw: '2' }
+    first.cells['1:0'] = { raw: '3' }
+    const second = { ...first, id: 'second', name: 'Sheet2', cells: { '0:0': { raw: '=SUM(Sheet1!A1:A2)' } } }
+    workbook.sheets.push(second)
+
+    const values = await calculateWorkbook(workbook)
+    expect(values.get(second.id)?.[0]?.[0]).toBe('5')
+  })
+
+  it('calculates an empty workbook', async () => {
+    const workbook = createEmptyWorkbook('Test')
+    const values = await calculateWorkbook(workbook)
+    expect(values.get(workbook.activeSheetId)?.[0]?.[0]).toBe('')
+  })
+
+  it('calculates spilled values within the grid', async () => {
+    const workbook = createEmptyWorkbook('Test')
+    workbook.sheets[0].cells['0:0'] = { raw: '=SEQUENCE(4)' }
+    const values = (await calculateWorkbook(workbook)).get(workbook.activeSheetId)
+    expect(values?.[3]?.[0]).toBe('4')
   })
 
   it('applies conditional style rule when matching', () => {

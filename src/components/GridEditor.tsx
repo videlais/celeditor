@@ -15,6 +15,10 @@ type GridEditorProps = {
   onFormulaDraftChange: (value: string) => void
   onCommitFormula: () => void
   onCancelCellEdit: (raw: string) => void
+  onAddRow: () => void
+  onAddColumn: () => void
+  onRemoveRow: () => void
+  onRemoveColumn: () => void
 }
 
 export function GridEditor({
@@ -31,9 +35,17 @@ export function GridEditor({
   onFormulaDraftChange,
   onCommitFormula,
   onCancelCellEdit,
+  onAddRow,
+  onAddColumn,
+  onRemoveRow,
+  onRemoveColumn,
 }: GridEditorProps) {
   return (
     <section className="grid-panel">
+      <div className="grid-actions">
+        <button type="button" onClick={onRemoveRow} disabled={rows <= 1}>Remove selected row</button>
+        <button type="button" onClick={onRemoveColumn} disabled={cols <= 1}>Remove selected column</button>
+      </div>
       <div className="grid-scroll" tabIndex={0}>
         <table className="sheet-grid">
           <thead>
@@ -42,6 +54,7 @@ export function GridEditor({
               {Array.from({ length: cols }, (_, col) => (
                 <th key={`head-${col}`}>{labelForCell(0, col).replace('1', '')}</th>
               ))}
+              <th><button type="button" aria-label="Add column" onClick={onAddColumn}>+</button></th>
             </tr>
           </thead>
           <tbody>
@@ -90,6 +103,7 @@ export function GridEditor({
                 })}
               </tr>
             ))}
+            <tr><th><button type="button" aria-label="Add row" onClick={onAddRow}>+</button></th></tr>
           </tbody>
         </table>
       </div>

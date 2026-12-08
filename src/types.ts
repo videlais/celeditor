@@ -29,6 +29,8 @@ export type ConditionalRule = {
 export type SheetData = {
   id: string
   name: string
+  rowCount?: number
+  columnCount?: number
   cells: Record<string, CellData>
   conditionalRules: ConditionalRule[]
 }

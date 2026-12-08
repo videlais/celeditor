@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { ConditionalRule, WorkbookData } from '../types'
-import { createEmptySheet, createEmptyWorkbook, toCellKey } from '../lib/spreadsheet'
+import { createEmptySheet, createEmptyWorkbook, getSheetBounds, toCellKey } from '../lib/spreadsheet'
+import { removeSheetDimension } from '../lib/formula'
 
 export type SelectionState = {
   row: number
@@ -21,6 +22,10 @@ type WorkbookStore = {
   resetWorkbook: () => void
   addConditionalRule: (rule: Omit<ConditionalRule, 'id'>) => void
   removeConditionalRule: (ruleId: string) => void
+  addRow: () => void
+  addColumn: () => void
+  removeRow: (row: number) => void
+  removeColumn: (col: number) => void
 }
 
 function activeSheetIndex(workbook: WorkbookData): number {
@@ -97,6 +102,7 @@ export const useWorkbookStore = create<WorkbookStore>((set) => ({
           sheets: [...state.workbook.sheets, sheet],
           activeSheetId: sheet.id,
         },
+        selection: { row: 0, col: 0 },
       }
     }),
   renameSheet: (sheetId, name) =>
@@ -122,6 +128,7 @@ export const useWorkbookStore = create<WorkbookStore>((set) => ({
           sheets,
           activeSheetId: activeExists ? state.workbook.activeSheetId : sheets[0].id,
         },
+        selection: activeExists ? state.selection : { row: 0, col: 0 },
       }
     }),
   setActiveSheet: (sheetId) =>
@@ -162,4 +169,42 @@ export const useWorkbookStore = create<WorkbookStore>((set) => ({
         }
       }),
     })),
+  addRow: () =>
+    set((state) => ({
+      workbook: updateActiveSheet(state.workbook, (index) => {
+        const sheet = state.workbook.sheets[index]
+        return { ...sheet, rowCount: getSheetBounds(sheet).rows + 1 }
+      }),
+    })),
+  addColumn: () =>
+    set((state) => ({
+      workbook: updateActiveSheet(state.workbook, (index) => {
+        const sheet = state.workbook.sheets[index]
+        return { ...sheet, columnCount: getSheetBounds(sheet).cols + 1 }
+      }),
+    })),
+  removeRow: (row) =>
+    set((state) => {
+      const workbook = removeSheetDimension(state.workbook, 'row', row)
+      const sheet = workbook.sheets.find((item) => item.id === workbook.activeSheetId)
+      if (!sheet) {
+        throw new Error('The active sheet could not be found.')
+      }
+      return {
+        workbook,
+        selection: { ...state.selection, row: Math.min(state.selection.row, getSheetBounds(sheet).rows - 1) },
+      }
+    }),
+  removeColumn: (col) =>
+    set((state) => {
+      const workbook = removeSheetDimension(state.workbook, 'column', col)
+      const sheet = workbook.sheets.find((item) => item.id === workbook.activeSheetId)
+      if (!sheet) {
+        throw new Error('The active sheet could not be found.')
+      }
+      return {
+        workbook,
+        selection: { ...state.selection, col: Math.min(state.selection.col, getSheetBounds(sheet).cols - 1) },
+      }
+    }),
 }))

@@ -17,6 +17,9 @@ Install dependencies:
 npm install
 ```
 
+The `xlsx` dependency is pinned to the official SheetJS CDN because the npm
+registry package is outdated.
+
 Run locally:
 
 ```bash
@@ -88,6 +91,8 @@ npm run preview
    - contains
 6. Upload XLSX, CSV, or ODS files.
 7. Download workbook as XLSX or ODS, or export the active sheet as CSV.
+8. Show or hide the conditional formatting sidebar from the toolbar.
+9. Add rows and columns with the buttons at the grid edges, or remove the selected row or column.
 
 ## Notes And Limitations
 
@@ -95,6 +100,7 @@ npm run preview
 2. Formula support is intentionally focused on common formulas and arithmetic.
 3. Styling persistence in external formats depends on file-format and parser support.
 4. Conditional formatting rules are app-managed metadata and are not embedded in exported files.
+5. Sheet dimensions are autosaved locally; empty added rows and columns are not preserved in exported files.
 
 ## GitHub Pages Deployment
 

@@ -11,6 +11,8 @@ describe('TopBar', () => {
         onNew={onNew}
         onUploadClick={jest.fn()}
         onDownload={jest.fn()}
+        formattingOpen={true}
+        onToggleFormatting={jest.fn()}
         fileInputRef={createRef<HTMLInputElement>()}
         onFileChange={jest.fn(async () => undefined)}
       />,
@@ -28,6 +30,8 @@ describe('TopBar', () => {
         onNew={jest.fn()}
         onUploadClick={onUploadClick}
         onDownload={jest.fn()}
+        formattingOpen={true}
+        onToggleFormatting={jest.fn()}
         fileInputRef={createRef<HTMLInputElement>()}
         onFileChange={jest.fn(async () => undefined)}
       />,
@@ -45,6 +49,8 @@ describe('TopBar', () => {
         onNew={jest.fn()}
         onUploadClick={jest.fn()}
         onDownload={onDownload}
+        formattingOpen={true}
+        onToggleFormatting={jest.fn()}
         fileInputRef={createRef<HTMLInputElement>()}
         onFileChange={jest.fn(async () => undefined)}
       />,
@@ -67,6 +73,8 @@ describe('TopBar', () => {
         onNew={jest.fn()}
         onUploadClick={jest.fn()}
         onDownload={jest.fn()}
+        formattingOpen={true}
+        onToggleFormatting={jest.fn()}
         fileInputRef={createRef<HTMLInputElement>()}
         onFileChange={onFileChange}
       />,

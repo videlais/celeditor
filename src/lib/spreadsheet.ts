@@ -1,4 +1,3 @@
-import { HyperFormula } from 'hyperformula'
 import type {
   CellCoord,
   CellData,
@@ -91,7 +90,7 @@ export function isCellInRange(row: number, col: number, range: string): boolean 
   )
 }
 
-function parseTypedValue(raw: string): string | number | boolean | null {
+export function parseTypedValue(raw: string): string | number | boolean | null {
   const value = raw.trim()
   if (value.length === 0) {
     return null
@@ -113,9 +112,9 @@ function parseTypedValue(raw: string): string | number | boolean | null {
   return value
 }
 
-function getBounds(sheet: SheetData, minRows = DEFAULT_ROWS, minCols = DEFAULT_COLS) {
-  let maxRow = minRows - 1
-  let maxCol = minCols - 1
+export function getSheetBounds(sheet: SheetData): { rows: number; cols: number } {
+  let maxRow = (sheet.rowCount ?? DEFAULT_ROWS) - 1
+  let maxCol = (sheet.columnCount ?? DEFAULT_COLS) - 1
 
   for (const key of Object.keys(sheet.cells)) {
     const [rowText, colText] = key.split(':')
@@ -134,7 +133,7 @@ function getBounds(sheet: SheetData, minRows = DEFAULT_ROWS, minCols = DEFAULT_C
 }
 
 export function buildSheetInputMatrix(sheet: SheetData): (string | number | boolean | null)[][] {
-  const { rows, cols } = getBounds(sheet)
+  const { rows, cols } = getSheetBounds(sheet)
   const matrix: (string | number | boolean | null)[][] = Array.from({ length: rows }, () =>
     Array.from({ length: cols }, () => null),
   )
@@ -156,44 +155,6 @@ export function buildSheetInputMatrix(sheet: SheetData): (string | number | bool
   }
 
   return matrix
-}
-
-export function calculateWorkbook(workbook: WorkbookData): Map<string, string[][]> {
-  const sheetsInput: Record<string, (string | number | boolean | null)[][]> = {}
-
-  for (const sheet of workbook.sheets) {
-    sheetsInput[sheet.name] = buildSheetInputMatrix(sheet)
-  }
-
-  const hf = HyperFormula.buildFromSheets(sheetsInput, {
-    licenseKey: 'gpl-v3',
-  })
-
-  const result = new Map<string, string[][]>()
-
-  for (const sheet of workbook.sheets) {
-    const id = hf.getSheetId(sheet.name)
-    if (id === undefined) {
-      continue
-    }
-
-    const values = hf.getSheetValues(id)
-    const transformed = values.map((row) =>
-      row.map((value) => {
-        if (value === null || value === undefined) {
-          return ''
-        }
-        if (typeof value === 'object') {
-          return '#ERROR!'
-        }
-        return String(value)
-      }),
-    )
-
-    result.set(sheet.id, transformed)
-  }
-
-  return result
 }
 
 function compareRule(operator: ConditionalOperator, value: string, compare: string, secondary?: string): boolean {

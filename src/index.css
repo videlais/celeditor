@@ -31,7 +31,6 @@ body {
 
 #root {
   min-height: 100vh;
-  padding: 24px;
 }
 
 button,
@@ -41,14 +40,10 @@ select {
 }
 
 .app-shell {
-  width: min(1400px, 100%);
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   background: color-mix(in srgb, var(--surface) 92%, #f9fcff);
-  border: 1px solid color-mix(in srgb, var(--line) 70%, white);
-  border-radius: 20px;
-  box-shadow:
-    0 14px 50px rgba(27, 52, 67, 0.12),
-    0 2px 6px rgba(27, 52, 67, 0.06);
   overflow: hidden;
 }
 
@@ -156,13 +151,35 @@ button:hover {
 
 .layout {
   display: grid;
-  grid-template-columns: 1fr 300px;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 300px;
   min-height: 620px;
+}
+
+.layout.sidebar-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sidebar-closed .grid-panel {
+  border-right: 0;
 }
 
 .grid-panel {
   border-right: 1px solid var(--line);
   background: #f9fcff;
+}
+
+.grid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.grid-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .grid-scroll {
@@ -292,12 +309,8 @@ button:hover {
 }
 
 @media (max-width: 1060px) {
-  #root {
-    padding: 12px;
-  }
-
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .grid-panel {

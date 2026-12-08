@@ -36,6 +36,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -73,6 +77,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -103,6 +111,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -132,6 +144,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -161,6 +177,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -206,6 +226,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -235,6 +259,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -265,6 +293,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -295,6 +327,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={jest.fn()}
         onCommitFormula={jest.fn()}
         onCancelCellEdit={jest.fn()}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 
@@ -326,6 +362,10 @@ describe('GridEditor', () => {
         onFormulaDraftChange={onFormulaDraftChange}
         onCommitFormula={onCommitFormula}
         onCancelCellEdit={onCancelCellEdit}
+        onAddRow={jest.fn()}
+        onAddColumn={jest.fn()}
+        onRemoveRow={jest.fn()}
+        onRemoveColumn={jest.fn()}
       />
     )
 

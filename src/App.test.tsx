@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from './App'
 import { useWorkbookStore } from './store/workbookStore'
 import { exportWorkbook, importWorkbook } from './lib/io'
+import * as formulaEngine from './lib/formula'
 
 jest.mock('./lib/io', () => ({
   exportWorkbook: jest.fn(),
@@ -205,6 +207,74 @@ describe('App keyboard behavior', () => {
     expect(rules).toHaveLength(1)
     expect(rules[0].operator).toBe('between')
     expect(rules[0].secondaryValue).toBe('200')
+  })
+
+  it('toggles conditional formatting with the keyboard while preserving the rule draft', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.clear(screen.getByLabelText('Label'))
+    await user.type(screen.getByLabelText('Label'), 'My rule')
+    const toggle = screen.getByRole('button', { name: 'Hide Conditional Formatting' })
+    const panel = document.getElementById('conditional-formatting')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveAttribute('aria-controls', 'conditional-formatting')
+
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(panel).not.toBeVisible()
+    expect(document.querySelector('td.selected input')).not.toBeInTheDocument()
+
+    await user.keyboard(' ')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).toBeVisible()
+    expect(screen.getByLabelText('Label')).toHaveValue('My rule')
+
+    await user.click(screen.getByRole('button', { name: 'Add Rule' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0].conditionalRules[0].label).toBe('My rule')
+  })
+
+  it('adds rows and columns and confirms removal of populated selections', async () => {
+    const user = userEvent.setup()
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    const store = useWorkbookStore.getState()
+    store.setCellRaw(0, 0, 'first')
+    store.setCellRaw(1, 0, 'second')
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Add row' }))
+    await user.click(screen.getByRole('button', { name: 'Add column' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0]).toMatchObject({ rowCount: 41, columnCount: 19 })
+
+    await user.click(screen.getByRole('button', { name: 'Remove selected row' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells['0:0'].raw).toBe('first')
+
+    confirm.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Remove selected row' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells['0:0'].raw).toBe('second')
+    expect(useWorkbookStore.getState().workbook.sheets[0].rowCount).toBe(40)
+
+    await user.click(screen.getByRole('button', { name: 'Remove selected column' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0].columnCount).toBe(18)
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells['0:0']).toBeUndefined()
+    confirm.mockRestore()
+  })
+
+  it('confirms deletion while calculated spill values are unavailable', () => {
+    const calculate = jest.spyOn(formulaEngine, 'calculateWorkbook').mockReturnValue(new Promise(() => {}))
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    const store = useWorkbookStore.getState()
+    store.setCellRaw(0, 0, '=SEQUENCE(2)')
+    store.setSelection(1, 0)
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected row' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(useWorkbookStore.getState().workbook.sheets[0].rowCount).toBeUndefined()
+    confirm.mockRestore()
+    calculate.mockRestore()
   })
 
   it('updates selected cell style from formula bar color inputs', () => {
