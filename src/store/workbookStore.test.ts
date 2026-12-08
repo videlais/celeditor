@@ -164,4 +164,32 @@ describe('workbookStore', () => {
     expect(sheet.cells['0:0'].raw).toBe('=#REF!')
     expect(getSheetBounds(sheet).cols).toBe(17)
   })
+
+  it('adjusts or removes formatting ranges when deleting a column', () => {
+    const store = useWorkbookStore.getState()
+    const addRule = (range: string) => store.addConditionalRule({
+      label: range, range, operator: 'eq', value: 'x', fillColor: '#ffffff',
+    })
+    addRule('C2:D4')
+    addRule('B1:B3')
+    addRule('A1:D1')
+    addRule('invalid')
+    store.setCellRaw(0, 2, 'shifted')
+    store.setSelection(0, 17)
+    store.removeColumn(1)
+
+    const state = useWorkbookStore.getState()
+    expect(state.workbook.sheets[0].conditionalRules.map((rule) => rule.range))
+      .toEqual(['B2:C4', 'A1:C1', 'invalid'])
+    expect(state.workbook.sheets[0].cells['0:1'].raw).toBe('shifted')
+    expect(state.selection.col).toBe(16)
+  })
+
+  it('rejects invalid dimension deletions without changing the workbook', () => {
+    const store = useWorkbookStore.getState()
+    const before = store.workbook
+    expect(() => store.removeRow(-1)).toThrow('Cannot remove')
+    expect(() => store.removeColumn(18)).toThrow('Cannot remove')
+    expect(useWorkbookStore.getState().workbook).toBe(before)
+  })
 })

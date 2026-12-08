@@ -77,6 +77,36 @@ describe('io import/export', () => {
     expect(imported.sheets[0].name).toBe('Sheet1')
   })
 
+  it('omits empty and missing cells when importing a sparse worksheet', async () => {
+    mockRead.mockReturnValue({
+      SheetNames: ['Sparse', 'Empty'],
+      Sheets: { Sparse: { '!ref': 'A1:C1', A1: { v: null }, C1: { v: 'text' } }, Empty: {} },
+    })
+    const file = new File([], 'sparse.xlsx')
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new ArrayBuffer(0) })
+    const imported = await importWorkbook(file)
+    expect(imported.sheets[0].cells).toEqual({ '0:2': { raw: 'text' } })
+    expect(imported.sheets[1].cells).toEqual({})
+  })
+
+  it('exports formulas and text while skipping blank or invalid cells', () => {
+    const workbook = createEmptyWorkbook('Mixed')
+    workbook.sheets[0].cells = {
+      '0:0': { raw: '=1+2' },
+      '0:1': { raw: 'hello' },
+      '0:2': { raw: '   ' },
+      '-1:0': { raw: 'ignored' },
+      'invalid:0': { raw: 'ignored' },
+    }
+    exportWorkbook(workbook, 'xlsx')
+    expect(mockBookAppendSheet).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({ A1: { t: 'n', f: '1+2' }, B1: { t: 's', v: 'hello' } }),
+      'Sheet1',
+    )
+    expect(mockBookAppendSheet.mock.calls[0][1]).not.toHaveProperty('C1')
+  })
+
   it('exports active sheet as csv via browser download APIs', () => {
     const workbook = createEmptyWorkbook('Report')
     workbook.sheets[0].cells[toCellKey(0, 0)] = { raw: '12' }

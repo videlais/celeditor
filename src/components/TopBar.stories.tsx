@@ -28,15 +28,18 @@ export const Default: Story = {
   render: (args) => {
     const ref = useRef<HTMLInputElement | null>(null)
     return (
-      <TopBar
-        onNew={args.onNew}
-        onUploadClick={args.onUploadClick}
-        onDownload={args.onDownload}
-        formattingOpen={args.formattingOpen}
-        onToggleFormatting={args.onToggleFormatting}
-        fileInputRef={ref}
-        onFileChange={args.onFileChange}
-      />
+      <>
+        <TopBar
+          onNew={args.onNew}
+          onUploadClick={args.onUploadClick}
+          onDownload={args.onDownload}
+          formattingOpen={args.formattingOpen}
+          onToggleFormatting={args.onToggleFormatting}
+          fileInputRef={ref}
+          onFileChange={args.onFileChange}
+        />
+        <aside id="conditional-formatting" hidden={!args.formattingOpen}>Conditional Formatting</aside>
+      </>
     )
   },
 }

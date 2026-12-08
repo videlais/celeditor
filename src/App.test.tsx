@@ -17,6 +17,81 @@ describe('App keyboard behavior', () => {
     jest.clearAllMocks()
   })
 
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('restores a saved workbook and discards malformed autosave data', () => {
+    const saved = useWorkbookStore.getState().workbook
+    saved.sheets[0].cells['0:0'] = { raw: 'saved' }
+    localStorage.setItem('celeditor.autosave.v1', JSON.stringify(saved))
+    const { unmount } = render(<App />)
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells['0:0'].raw).toBe('saved')
+    unmount()
+
+    useWorkbookStore.getState().resetWorkbook()
+    localStorage.setItem('celeditor.autosave.v1', '{invalid')
+    render(<App />)
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells).toEqual({})
+    expect(() => JSON.parse(localStorage.getItem('celeditor.autosave.v1') ?? '')).not.toThrow()
+  })
+
+  it('reports calculation failures and recovers after a subsequent edit', async () => {
+    const error = new Error('calculation failed')
+    const calculate = jest.spyOn(formulaEngine, 'calculateWorkbook')
+      .mockRejectedValueOnce(error)
+      .mockImplementation(async (workbook) => new Map([[workbook.activeSheetId, [['recovered']]]]))
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {})
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to calculate this workbook.')
+    expect(log).toHaveBeenCalledWith('Unable to calculate workbook:', error)
+    fireEvent.change(screen.getByLabelText('Formula Bar'), { target: { value: 'updated' } })
+    fireEvent.keyDown(screen.getByLabelText('Formula Bar'), { key: 'Enter' })
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(await screen.findByText('recovered')).toBeInTheDocument()
+    expect(calculate).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a stale calculation that completes after a newer edit', async () => {
+    const pending: Array<(value: Map<string, string[][]>) => void> = []
+    jest.spyOn(formulaEngine, 'calculateWorkbook').mockImplementation(() => new Promise((resolve) => {
+      pending.push(resolve)
+    }))
+    const sheetId = useWorkbookStore.getState().workbook.activeSheetId
+    render(<App />)
+    act(() => useWorkbookStore.getState().setCellRaw(0, 0, 'new'))
+    expect(pending).toHaveLength(2)
+    await act(async () => pending[1](new Map([[sheetId, [['new']]]])))
+    expect(screen.getByText('new')).toBeInTheDocument()
+    await act(async () => pending[0](new Map([[sheetId, [['old']]]])))
+    expect(screen.getByText('new')).toBeInTheDocument()
+    expect(screen.queryByText('old')).not.toBeInTheDocument()
+  })
+
+  it('cancels a cell edit without changing the saved value', () => {
+    useWorkbookStore.getState().setCellRaw(0, 0, 'original')
+    render(<App />)
+    fireEvent.keyDown(window, { key: 'Enter' })
+    const input = document.querySelector('td.selected input') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'changed' } })
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells['0:0'].raw).toBe('original')
+    expect(screen.getByLabelText('Formula Bar')).toHaveValue('original')
+  })
+
+  it('starts a new workbook and opens the file picker', () => {
+    useWorkbookStore.getState().setCellRaw(0, 0, 'old')
+    render(<App />)
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    const click = jest.spyOn(input, 'click').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
+    expect(click).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'New' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0].cells).toEqual({})
+    expect(screen.getByLabelText('Formula Bar')).toHaveValue('')
+  })
+
   it('moves active selection with arrow keys', () => {
     render(<App />)
 
@@ -30,6 +105,9 @@ describe('App keyboard behavior', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(screen.getByText('A2')).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    expect(screen.getByText('A1')).toBeInTheDocument()
   })
 
   it('clears selected cell on delete key', () => {
@@ -135,6 +213,88 @@ describe('App keyboard behavior', () => {
     })
 
     alertSpy.mockRestore()
+  })
+
+  it('leaves the workbook unchanged when the file picker is cancelled', () => {
+    render(<App />)
+    const workbook = useWorkbookStore.getState().workbook
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [] } })
+    expect(importWorkbook).not.toHaveBeenCalled()
+    expect(useWorkbookStore.getState().workbook).toBe(workbook)
+  })
+
+  it('refreshes the formula draft when switching sheets', () => {
+    const store = useWorkbookStore.getState()
+    store.setCellRaw(0, 0, 'first sheet')
+    store.addSheet()
+    store.setCellRaw(0, 0, 'second sheet')
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sheet1' }))
+    expect(screen.getByLabelText('Formula Bar')).toHaveValue('first sheet')
+    fireEvent.click(screen.getByRole('button', { name: 'Sheet2' }))
+    expect(screen.getByLabelText('Formula Bar')).toHaveValue('second sheet')
+  })
+
+  it('saves all edited conditional formatting fields and removes the rule', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Range'), { target: { value: 'B2:C5' } })
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: '42' } })
+    fireEvent.change(screen.getByLabelText('Fill Color'), { target: { value: '#112233' } })
+    fireEvent.change(screen.getByLabelText('Text Color'), { target: { value: '#445566' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0].conditionalRules).toEqual([
+      expect.objectContaining({ range: 'B2:C5', value: '42', fillColor: '#112233', textColor: '#445566' }),
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(useWorkbookStore.getState().workbook.sheets[0].conditionalRules).toEqual([])
+  })
+
+  it.each(['row', 'column'] as const)('reports a failed %s removal without losing data', (dimension) => {
+    const state = useWorkbookStore.getState()
+    state.setCellRaw(0, 0, 'keep')
+    const workbook = useWorkbookStore.getState().workbook
+    const error = new Error('engine rejected deletion')
+    jest.spyOn(window, 'confirm').mockReturnValue(true)
+    const alert = jest.spyOn(window, 'alert').mockImplementation(() => {})
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {})
+    render(<App />)
+    const current = useWorkbookStore.getState()
+    jest.spyOn(useWorkbookStore, 'getState').mockReturnValueOnce({
+      ...current,
+      [dimension === 'row' ? 'removeRow' : 'removeColumn']: () => { throw error },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: `Remove selected ${dimension}` }))
+    expect(alert).toHaveBeenCalledWith(`Unable to remove the selected ${dimension}.`)
+    expect(log).toHaveBeenCalledWith(`Unable to remove ${dimension}:`, error)
+    expect(useWorkbookStore.getState().workbook).toBe(workbook)
+  })
+
+  it('reports a missing active sheet instead of attempting deletion', () => {
+    const alert = jest.spyOn(window, 'alert').mockImplementation(() => {})
+    render(<App />)
+    const state = useWorkbookStore.getState()
+    jest.spyOn(useWorkbookStore, 'getState').mockReturnValueOnce({
+      ...state, workbook: { ...state.workbook, activeSheetId: 'missing' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected row' }))
+    expect(alert).toHaveBeenCalledWith('Unable to find the active sheet.')
+    expect(useWorkbookStore.getState().workbook).toBe(state.workbook)
+  })
+
+  it.each(['row', 'column'] as const)('confirms removal of calculated spill cells in a %s', async (dimension) => {
+    const state = useWorkbookStore.getState()
+    state.setCellRaw(0, 0, '=SEQUENCE(2,2)')
+    render(<App />)
+    await screen.findByText('4', { selector: 'td span' })
+    act(() => state.setSelection(dimension === 'row' ? 1 : 0, dimension === 'column' ? 1 : 0))
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    const workbook = useWorkbookStore.getState().workbook
+    fireEvent.click(screen.getByRole('button', { name: `Remove selected ${dimension}` }))
+    expect(confirm).toHaveBeenCalledWith(`Remove the selected ${dimension} and its contents?`)
+    expect(useWorkbookStore.getState().workbook).toBe(workbook)
   })
 
   it('does not handle navigation keys when focused on an input element', () => {
